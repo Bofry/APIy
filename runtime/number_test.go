@@ -17,16 +17,7 @@ var (
 		data runtime.Number
 		want map[ValueMethodToken]bool
 	}{
-		{
-			runtime.InitRawNumber(0x11),
-			map[ValueMethodToken]bool{
-				IsFinite: true,
-				IsNaN:    false,
-				IsInf:    false,
-				Signbit:  false,
-			},
-		}, {
-			runtime.InitInt64Number(5),
+		{runtime.InitRawNumber(0x11),
 			map[ValueMethodToken]bool{
 				IsFinite: true,
 				IsNaN:    false,
@@ -34,17 +25,7 @@ var (
 				Signbit:  false,
 			},
 		},
-		{
-			runtime.InitInt64Number(-78),
-			map[ValueMethodToken]bool{
-				IsFinite: true,
-				IsNaN:    false,
-				IsInf:    false,
-				Signbit:  true,
-			},
-		},
-		{
-			runtime.InitFloat64Number(1024e26),
+		{runtime.InitRawNumber(0x8000000000000000),
 			map[ValueMethodToken]bool{
 				IsFinite: true,
 				IsNaN:    false,
@@ -52,8 +33,15 @@ var (
 				Signbit:  false,
 			},
 		},
-		{
-			runtime.InitFloat64Number(-72.40),
+		{runtime.InitInt64Number(5),
+			map[ValueMethodToken]bool{
+				IsFinite: true,
+				IsNaN:    false,
+				IsInf:    false,
+				Signbit:  false,
+			},
+		},
+		{runtime.InitInt64Number(-78),
 			map[ValueMethodToken]bool{
 				IsFinite: true,
 				IsNaN:    false,
@@ -61,8 +49,15 @@ var (
 				Signbit:  true,
 			},
 		},
-		{
-			runtime.InitFloat64Number(-72.40),
+		{runtime.InitFloat64Number(1024e26),
+			map[ValueMethodToken]bool{
+				IsFinite: true,
+				IsNaN:    false,
+				IsInf:    false,
+				Signbit:  false,
+			},
+		},
+		{runtime.InitFloat64Number(-72.40),
 			map[ValueMethodToken]bool{
 				IsFinite: true,
 				IsNaN:    false,
@@ -70,8 +65,15 @@ var (
 				Signbit:  true,
 			},
 		},
-		{
-			runtime.InitNanNumber(),
+		{runtime.InitFloat64Number(-72.40),
+			map[ValueMethodToken]bool{
+				IsFinite: true,
+				IsNaN:    false,
+				IsInf:    false,
+				Signbit:  true,
+			},
+		},
+		{runtime.InitNanNumber(),
 			map[ValueMethodToken]bool{
 				IsFinite: false,
 				IsNaN:    true,
@@ -79,8 +81,7 @@ var (
 				Signbit:  false,
 			},
 		},
-		{
-			runtime.InitInfNumber(false),
+		{runtime.InitInfNumber(false),
 			map[ValueMethodToken]bool{
 				IsFinite: false,
 				IsNaN:    false,
@@ -88,8 +89,7 @@ var (
 				Signbit:  false,
 			},
 		},
-		{
-			runtime.InitInfNumber(true),
+		{runtime.InitInfNumber(true),
 			map[ValueMethodToken]bool{
 				IsFinite: false,
 				IsNaN:    false,
