@@ -290,6 +290,8 @@ func (n Number) ToInt(to *int) error {
 	}
 
 	switch n.kind {
+	case Raw:
+		fallthrough
 	case Int:
 		i64 := int64(n.data)
 		if i64 < math.MinInt || i64 > math.MaxInt {
@@ -297,8 +299,6 @@ func (n Number) ToInt(to *int) error {
 		}
 		*to = int(i64)
 		return nil
-	case Raw:
-		fallthrough
 	case Uint:
 		u64 := uint64(n.data)
 		if u64 > math.MaxInt {
@@ -332,6 +332,8 @@ func (n Number) ToInt8(to *int8) error {
 	}
 
 	switch n.kind {
+	case Raw:
+		fallthrough
 	case Int:
 		i64 := int64(n.data)
 		if i64 < math.MinInt8 || i64 > math.MaxInt8 {
@@ -339,8 +341,6 @@ func (n Number) ToInt8(to *int8) error {
 		}
 		*to = int8(i64)
 		return nil
-	case Raw:
-		fallthrough
 	case Uint:
 		u64 := uint64(n.data)
 		if u64 > math.MaxInt8 {
@@ -370,6 +370,8 @@ func (n Number) ToInt16(to *int16) error {
 	}
 
 	switch n.kind {
+	case Raw:
+		fallthrough
 	case Int:
 		i64 := int64(n.data)
 		if i64 < math.MinInt16 || i64 > math.MaxInt16 {
@@ -377,8 +379,6 @@ func (n Number) ToInt16(to *int16) error {
 		}
 		*to = int16(i64)
 		return nil
-	case Raw:
-		fallthrough
 	case Uint:
 		u64 := uint64(n.data)
 		if u64 > math.MaxInt16 {
@@ -408,6 +408,8 @@ func (n Number) ToInt32(to *int32) error {
 	}
 
 	switch n.kind {
+	case Raw:
+		fallthrough
 	case Int:
 		i64 := int64(n.data)
 		if i64 < math.MinInt32 || i64 > math.MaxInt32 {
@@ -415,8 +417,6 @@ func (n Number) ToInt32(to *int32) error {
 		}
 		*to = int32(i64)
 		return nil
-	case Raw:
-		fallthrough
 	case Uint:
 		u64 := uint64(n.data)
 		if u64 > math.MaxInt32 {
@@ -446,11 +446,11 @@ func (n Number) ToInt64(to *int64) error {
 	}
 
 	switch n.kind {
+	case Raw:
+		fallthrough
 	case Int:
 		*to = int64(n.data)
 		return nil
-	case Raw:
-		fallthrough
 	case Uint:
 		u64 := uint64(n.data)
 		if u64 > math.MaxInt64 {

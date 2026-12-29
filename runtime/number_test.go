@@ -103,8 +103,28 @@ var (
 		data runtime.Number
 		want map[ValueMethodToken]any
 	}{
-		{
-			runtime.InitInt64Number(64),
+		{runtime.InitRawNumber(0x8000000000000000),
+			map[ValueMethodToken]any{
+				String:     string("(Raw)0x8000000000000000"),
+				ToInt:      int(-9223372036854775808),
+				ToInt8:     errors.ErrUnsupported,
+				ToInt16:    errors.ErrUnsupported,
+				ToInt32:    errors.ErrUnsupported,
+				ToInt64:    int64(-9223372036854775808),
+				ToUint:     uint(9223372036854775808),
+				ToUint8:    errors.ErrUnsupported,
+				ToUint16:   errors.ErrUnsupported,
+				ToUint32:   errors.ErrUnsupported,
+				ToUint64:   uint64(9223372036854775808),
+				ToFloat32:  float32(0),
+				ToFloat64:  float64(0),
+				ToBigInt:   new(big.Int).SetUint64(9223372036854775808),
+				ToBigFloat: new(big.Float).SetUint64(9223372036854775808),
+				ToBigRat:   new(big.Rat).SetUint64(9223372036854775808),
+				ToString:   string("0x8000000000000000"),
+			},
+		},
+		{runtime.InitInt64Number(64),
 			map[ValueMethodToken]any{
 				String:     string("(Int)64"),
 				ToInt:      int(64),
@@ -125,8 +145,7 @@ var (
 				ToString:   string("64"),
 			},
 		},
-		{
-			runtime.InitInt64Number(128),
+		{runtime.InitInt64Number(128),
 			map[ValueMethodToken]any{
 				String:     string("(Int)128"),
 				ToInt:      int(128),
@@ -147,8 +166,7 @@ var (
 				ToString:   string("128"),
 			},
 		},
-		{
-			runtime.InitFloat64Number(72.40),
+		{runtime.InitFloat64Number(72.40),
 			map[ValueMethodToken]any{
 				String:     string("(Float)72.4"),
 				ToInt:      int(72),
@@ -169,8 +187,7 @@ var (
 				ToString:   string("72.4"),
 			},
 		},
-		{
-			runtime.InitFloat64Number(-56.80),
+		{runtime.InitFloat64Number(-56.80),
 			map[ValueMethodToken]any{
 				String:     string("(Float)-56.8"),
 				ToInt:      int(-56),
@@ -191,8 +208,7 @@ var (
 				ToString:   string("-56.8"),
 			},
 		},
-		{
-			runtime.InitNanNumber(),
+		{runtime.InitNanNumber(),
 			map[ValueMethodToken]any{
 				String:     string("NaN"),
 				ToInt:      errors.ErrUnsupported,
@@ -213,8 +229,7 @@ var (
 				ToString:   string("NaN"),
 			},
 		},
-		{
-			runtime.InitInfNumber(false),
+		{runtime.InitInfNumber(false),
 			map[ValueMethodToken]any{
 				String:     string("+Inf"),
 				ToInt:      errors.ErrUnsupported,
@@ -235,8 +250,7 @@ var (
 				ToString:   string("+Inf"),
 			},
 		},
-		{
-			runtime.InitInfNumber(true),
+		{runtime.InitInfNumber(true),
 			map[ValueMethodToken]any{
 				String:     string("-Inf"),
 				ToInt:      errors.ErrUnsupported,
