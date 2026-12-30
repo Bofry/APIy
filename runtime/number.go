@@ -96,7 +96,7 @@ func InitFloat64Number(data float64) Number {
 	}
 }
 
-func InitNanNumber() Number {
+func InitNaNNumber() Number {
 	return InitFloat64Number(math.NaN())
 }
 
@@ -1055,7 +1055,7 @@ func (n *Number) parse(data []byte) error {
 				// -1 ~ -9223372036854775808
 				if u64 <= (math.MaxInt64 + 1) {
 					n.kind = Int
-					n.data = u64
+					n.data = -u64
 					return nil
 				}
 				// -9223372036854775809 ~ -18446744073709551615

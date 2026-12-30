@@ -73,7 +73,7 @@ var (
 				Signbit:  true,
 			},
 		},
-		{runtime.InitNanNumber(),
+		{runtime.InitNaNNumber(),
 			map[ValueMethodToken]bool{
 				IsFinite: false,
 				IsNaN:    true,
@@ -208,7 +208,7 @@ var (
 				ToString:   string("-56.8"),
 			},
 		},
-		{runtime.InitNanNumber(),
+		{runtime.InitNaNNumber(),
 			map[ValueMethodToken]any{
 				String:     string("NaN"),
 				ToInt:      errors.ErrUnsupported,
@@ -328,7 +328,7 @@ var (
 		source runtime.Value
 		binary []byte
 	}{
-		{runtime.InitNanNumber(), []byte{127, 248, 0, 0, 0, 0, 0, 1, 3}},
+		{runtime.InitNaNNumber(), []byte{127, 248, 0, 0, 0, 0, 0, 1, 3}},
 		{runtime.InitRawNumber(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 0}},
 		{runtime.InitInt64Number(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 1}},
 		{runtime.InitUint64Number(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 2}},
@@ -358,7 +358,7 @@ var (
 		source runtime.Number
 		want   []byte
 	}{
-		{runtime.InitNanNumber(), []byte("NaN")},
+		{runtime.InitNaNNumber(), []byte("NaN")},
 		{runtime.InitInfNumber(false), []byte("+Inf")},
 		{runtime.InitInfNumber(true), []byte("-Inf")},
 		{runtime.InitInt64Number(0), []byte("0")},
@@ -371,7 +371,7 @@ var (
 		source runtime.Number
 		want   []byte
 	}{
-		{runtime.InitNanNumber(), []byte("null")},
+		{runtime.InitNaNNumber(), []byte("null")},
 		{runtime.InitInfNumber(false), []byte("\"+Inf\"")},
 		{runtime.InitInfNumber(true), []byte("\"-Inf\"")},
 		{runtime.InitInt64Number(0), []byte("0")},
@@ -385,6 +385,8 @@ var (
 		want any
 	}{
 		{[]byte("0b11"), runtime.InitRawNumber(0b11)},
+		{[]byte("-42"), runtime.InitInt64Number(-42)},
+		{[]byte("-0600"), runtime.InitInt64Number(-600)},
 		// see: https://go.dev/ref/spec#Integer_literals
 		{[]byte("42"), runtime.InitInt64Number(42)},
 		{[]byte("4_2"), runtime.InitInt64Number(42)},
@@ -449,18 +451,21 @@ var (
 		{[]byte("18446744073709551615"), runtime.InitUint64Number(18446744073709551615)},  // math.MaxUint64
 		{[]byte("18446744073709551616"), runtime.InitFloat64Number(18446744073709551616)}, // math.MaxUint64 + 1
 		// special
-		{[]byte("NaN"), runtime.InitNanNumber()},
-		{[]byte("nan"), runtime.InitNanNumber()},
+		{[]byte("NaN"), runtime.InitNaNNumber()},
+		{[]byte("nan"), runtime.InitNaNNumber()},
 		{[]byte("inf"), runtime.InitInfNumber(false)},
 		{[]byte("+inf"), runtime.InitInfNumber(false)},
 		{[]byte("-inf"), runtime.InitInfNumber(true)},
+		{[]byte("infxxx"), errors.ErrUnsupported},
+		{[]byte("Infinityjunk"), errors.ErrUnsupported},
+		{[]byte("NaNtail"), errors.ErrUnsupported},
 	}
 
 	t_NumberUnmarshalJSONTests = append(t_NumberUnmarshalTextTests, []struct {
 		data []byte
 		want any
 	}{
-		{[]byte("null"), runtime.InitNanNumber()},
+		{[]byte("null"), runtime.InitNaNNumber()},
 	}...)
 )
 

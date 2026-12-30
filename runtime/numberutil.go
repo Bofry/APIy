@@ -89,15 +89,25 @@ func probeLeadingZerosLength(s string) (int, bool) {
 }
 
 func parseNonFiniteString(s string) (flag byte, signbit bool) {
-	if len(s) == 0 {
+	flag, signbit, size := _parseNonFiniteString(s)
+	if size != len(s) {
 		return 0, false
 	}
+	return flag, signbit
+}
+
+func _parseNonFiniteString(s string) (flag byte, signbit bool, size int) {
+	if len(s) == 0 {
+		return 0, false, 0
+	}
 	sign := false
+	nsign := 0
 	switch s[0] {
 	case '+', '-':
 		if s[0] == '-' {
 			sign = true
 		}
+		nsign = 1
 		s = s[1:]
 		fallthrough
 	case 'i', 'I':
@@ -108,12 +118,12 @@ func parseNonFiniteString(s string) (flag byte, signbit bool) {
 			n = 3
 		}
 		if n == 3 || n == 8 {
-			return _NumberFlagInf, sign
+			return _NumberFlagInf, sign, n + nsign
 		}
 	case 'n', 'N':
 		if commonPrefixLenIgnoreCase(s, "nan") == 3 {
-			return _NumberFlagNaN, false
+			return _NumberFlagNaN, false, 3
 		}
 	}
-	return 0, false
+	return 0, false, 0
 }
