@@ -97,14 +97,15 @@ func InitFloat64Number(data float64) Number {
 }
 
 func InitNaNNumber() Number {
-	return InitFloat64Number(math.NaN())
+	var n Number
+	n.setNaN()
+	return n
 }
 
 func InitInfNumber(signbit bool) Number {
-	if signbit {
-		return InitFloat64Number(math.Inf(-1))
-	}
-	return InitFloat64Number(math.Inf(0))
+	var n Number
+	n.setInf(signbit)
+	return n
 }
 
 func (n Number) IsFinite() bool {

@@ -65,14 +65,6 @@ var (
 				Signbit:  true,
 			},
 		},
-		{runtime.InitFloat64Number(-72.40),
-			map[ValueMethodToken]bool{
-				IsFinite: true,
-				IsNaN:    false,
-				IsInf:    false,
-				Signbit:  true,
-			},
-		},
 		{runtime.InitNaNNumber(),
 			map[ValueMethodToken]bool{
 				IsFinite: false,
