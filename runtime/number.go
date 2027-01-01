@@ -207,7 +207,19 @@ func (n *Number) GobDecode(data []byte) error {
 
 // MarshalBinary implements [encoding.BinaryMarshaler].
 func (n Number) MarshalBinary() ([]byte, error) {
+	if n.kind == Float {
+		switch n.data {
+		case _NumberNanBits:
+			return []byte{_NumberFlagNaN}, nil
+		case _NumberInfBits:
+			return []byte{_NumberFlagInf, 0}, nil
+		case _NumberNegInfBits:
+			return []byte{_NumberFlagInf, 1}, nil
+		}
+	}
+
 	enc := []byte{
+		byte(n.kind << 4),
 		byte(n.data >> 56),
 		byte(n.data >> 48),
 		byte(n.data >> 40),
@@ -216,7 +228,6 @@ func (n Number) MarshalBinary() ([]byte, error) {
 		byte(n.data >> 16),
 		byte(n.data >> 8),
 		byte(n.data),
-		byte(n.kind),
 	}
 	return enc, nil
 }
@@ -227,18 +238,42 @@ func (n *Number) UnmarshalBinary(data []byte) error {
 	if len(buf) == 0 {
 		return errors.New("Number.UnmarshalBinary: no data")
 	}
-	wantLen := /*data*/ 8 + /*kind*/ 1 + /*flag*/ 0
+
+	flag := data[0]
+	if flag != 0 && flag <= _NumberFlagMask {
+		switch {
+		case isFlagNaN(flag):
+			if len(data) != 1 {
+				return errors.New("Number.UnmarshalBinary: invalid length")
+			}
+			n.setNaN()
+			return nil
+		case isFlagInf(flag):
+			if len(data) != 2 {
+				return errors.New("Number.UnmarshalBinary: invalid length")
+			}
+			if data[1] > 1 {
+				return fmt.Errorf("Number.UnmarshalBinary: invalid sign '%d'", data[1])
+			}
+			n.setInf(data[1] == 1)
+			return nil
+		default:
+			return fmt.Errorf("Number.UnmarshalBinary: invalid flag '%d'", flag)
+		}
+	}
+
+	wantLen := /*kind(4 bits) + flag(4 bits)*/ 1 + /*data*/ 8
 	if len(buf) != wantLen {
 		return errors.New("Number.UnmarshalBinary: invalid length")
 	}
-	kind := NumberType(buf[8])
+	kind := NumberType(buf[0] >> 4)
 	if kind.isUndefined() {
 		return fmt.Errorf("Number.UnmarshalBinary: invalid NumberType '%d'", kind)
 	}
 
 	*n = Number{
-		data: uint64(buf[7]) | uint64(buf[6])<<8 | uint64(buf[5])<<16 | uint64(buf[4])<<24 |
-			uint64(buf[3])<<32 | uint64(buf[2])<<40 | uint64(buf[1])<<48 | uint64(buf[0])<<56,
+		data: uint64(buf[8]) | uint64(buf[7])<<8 | uint64(buf[6])<<16 | uint64(buf[5])<<24 |
+			uint64(buf[4])<<32 | uint64(buf[3])<<40 | uint64(buf[2])<<48 | uint64(buf[1])<<56,
 		kind: kind,
 	}
 	return nil
@@ -1018,6 +1053,8 @@ func (n *Number) parse(data []byte) error {
 		case isFlagInf(flag):
 			n.setInf(neg)
 			return nil
+		default:
+			panic("unreachable")
 		}
 	}
 

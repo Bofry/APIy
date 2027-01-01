@@ -11,7 +11,7 @@ const (
 
 	_NumberFlagNaNOrInf      = _NumberFlagNaN | _NumberFlagInf
 	_NumberFlagAll      byte = _NumberFlagNaNOrInf
-	_NumberFlagMask     byte = 1<<8 - 1
+	_NumberFlagMask     byte = 0b00001111
 )
 
 var (

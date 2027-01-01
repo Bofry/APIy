@@ -137,25 +137,25 @@ var (
 				ToString:   string("64"),
 			},
 		},
-		{runtime.InitInt64Number(128),
+		{runtime.InitInt64Number(-128),
 			map[ValueMethodToken]any{
-				String:     string("(Int)128"),
-				ToInt:      int(128),
-				ToInt8:     errors.ErrUnsupported,
-				ToInt16:    int16(128),
-				ToInt32:    int32(128),
-				ToInt64:    int64(128),
-				ToUint:     uint(128),
-				ToUint8:    uint8(128),
-				ToUint16:   uint16(128),
-				ToUint32:   uint32(128),
-				ToUint64:   uint64(128),
-				ToFloat32:  float32(128),
-				ToFloat64:  float64(128),
-				ToBigInt:   big.NewInt(128),
-				ToBigFloat: big.NewFloat(128),
-				ToBigRat:   big.NewRat(128, 1),
-				ToString:   string("128"),
+				String:     string("(Int)-128"),
+				ToInt:      int(-128),
+				ToInt8:     int8(-128),
+				ToInt16:    int16(-128),
+				ToInt32:    int32(-128),
+				ToInt64:    int64(-128),
+				ToUint:     errors.ErrUnsupported,
+				ToUint8:    errors.ErrUnsupported,
+				ToUint16:   errors.ErrUnsupported,
+				ToUint32:   errors.ErrUnsupported,
+				ToUint64:   errors.ErrUnsupported,
+				ToFloat32:  float32(-128),
+				ToFloat64:  float64(-128),
+				ToBigInt:   big.NewInt(-128),
+				ToBigFloat: big.NewFloat(-128),
+				ToBigRat:   big.NewRat(-128, 1),
+				ToString:   string("-128"),
 			},
 		},
 		{runtime.InitFloat64Number(72.40),
@@ -317,33 +317,40 @@ var (
 	}
 
 	t_NumberMarshalBinaryTests = []struct {
-		source runtime.Value
+		source runtime.Number
 		binary []byte
 	}{
-		{runtime.InitNaNNumber(), []byte{127, 248, 0, 0, 0, 0, 0, 1, 3}},
-		{runtime.InitRawNumber(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 0}},
-		{runtime.InitInt64Number(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 1}},
-		{runtime.InitUint64Number(0x7ff8000000000001), []byte{127, 248, 0, 0, 0, 0, 0, 1, 2}},
-		{runtime.InitInfNumber(false), []byte{127, 240, 0, 0, 0, 0, 0, 0, 3}},
-		{runtime.InitRawNumber(0x7ff0000000000000), []byte{127, 240, 0, 0, 0, 0, 0, 0, 0}},
-		{runtime.InitInt64Number(0x7ff0000000000000), []byte{127, 240, 0, 0, 0, 0, 0, 0, 1}},
-		{runtime.InitUint64Number(0x7ff0000000000000), []byte{127, 240, 0, 0, 0, 0, 0, 0, 2}},
-		{runtime.InitInfNumber(true), []byte{255, 240, 0, 0, 0, 0, 0, 0, 3}},
-		{runtime.InitRawNumber(0xfff0000000000000), []byte{255, 240, 0, 0, 0, 0, 0, 0, 0}},
-		{runtime.InitInt64Number(__ToInt64(0xfff0000000000000)), []byte{255, 240, 0, 0, 0, 0, 0, 0, 1}},
-		{runtime.InitUint64Number(0xfff0000000000000), []byte{255, 240, 0, 0, 0, 0, 0, 0, 2}},
-		{runtime.InitInt64Number(0), []byte{0, 0, 0, 0, 0, 0, 0, 0, 1}},
-		{runtime.InitRawNumber(0b11), []byte{0, 0, 0, 0, 0, 0, 0, 3, 0}},
-		{runtime.InitFloat64Number(float64(170141183460469231731687303715884105727)), []byte{71, 224, 0, 0, 0, 0, 0, 0, 3}},
-		{runtime.InitFloat64Number(72.4), []byte{64, 82, 25, 153, 153, 153, 153, 154, 3}},
-		// no data
-		{nil, []byte{}},
-		// invalid length
-		{nil, []byte{0, 0, 0, 0, 0, 0, 0, 0}},
-		// invalid NumberType
-		{nil, []byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}},
-		// invalid NumberType
-		{nil, []byte{0, 0, 0, 0, 0, 0, 0, 0, 4, 0}},
+		{runtime.InitNaNNumber(), []byte{1}},
+		{runtime.InitRawNumber(0x7ff8000000000001), []byte{0, 127, 248, 0, 0, 0, 0, 0, 1}},
+		{runtime.InitInt64Number(0x7ff8000000000001), []byte{16, 127, 248, 0, 0, 0, 0, 0, 1}},
+		{runtime.InitUint64Number(0x7ff8000000000001), []byte{32, 127, 248, 0, 0, 0, 0, 0, 1}},
+		{runtime.InitInfNumber(false), []byte{2, 0}},
+		{runtime.InitRawNumber(0x7ff0000000000000), []byte{0, 127, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitInt64Number(0x7ff0000000000000), []byte{16, 127, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitUint64Number(0x7ff0000000000000), []byte{32, 127, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitInfNumber(true), []byte{2, 1}},
+		{runtime.InitRawNumber(0xfff0000000000000), []byte{0, 255, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitInt64Number(__ToInt64(0xfff0000000000000)), []byte{16, 255, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitUint64Number(0xfff0000000000000), []byte{32, 255, 240, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitInt64Number(0), []byte{16, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitRawNumber(0b11), []byte{0, 0, 0, 0, 0, 0, 0, 0, 3}},
+		{runtime.InitFloat64Number(float64(170141183460469231731687303715884105727)), []byte{48, 71, 224, 0, 0, 0, 0, 0, 0}},
+		{runtime.InitFloat64Number(72.4), []byte{48, 64, 82, 25, 153, 153, 153, 153, 154}},
+	}
+
+	t_NumberUnmarshalBadBinaryTests = []struct {
+		reason string
+		binary []byte
+	}{
+		{"no_data", []byte{}},
+		{"nan_extra_bytes", []byte{1, 0}},
+		{"inf_missing_sign", []byte{2}},
+		{"inf_invalid_sign", []byte{2, 2}},
+		{"inf_extra_bytes", []byte{2, 0, 0}},
+		{"invalid_length(size=8)", []byte{0, 0, 0, 0, 0, 0, 0, 0}},
+		{"invalid_length(size=11)", []byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}},
+		{"invalid_flag(3)", []byte{3, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{"invalid_NumberType(4)", []byte{64, 0, 0, 0, 0, 0, 0, 0, 0}},
 	}
 
 	t_NumberMarshalTextTests = []struct {
@@ -463,606 +470,574 @@ var (
 
 func TestNumber_Attributes(t *testing.T) {
 	for i, tc := range t_NumberAttrubuteTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
 
-		t.Logf("testcase %d: %s", i, tc.data.String())
-
-		{
-			method := IsFinite
-			want, ok := tc.want[method]
-			if ok {
-				got := tc.data.IsFinite()
-				if got != want {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := IsFinite
+				want, ok := tc.want[method]
+				if ok {
+					got := tc.data.IsFinite()
+					if got != want {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
 				}
 			}
-		}
-		{
-			method := IsNaN
-			want, ok := tc.want[method]
-			if ok {
-				got := tc.data.IsNaN()
-				if got != want {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := IsNaN
+				want, ok := tc.want[method]
+				if ok {
+					got := tc.data.IsNaN()
+					if got != want {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
 				}
 			}
-		}
-		{
-			method := IsInf
-			want, ok := tc.want[method]
-			if ok {
-				got := tc.data.IsInf()
-				if got != want {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := IsInf
+				want, ok := tc.want[method]
+				if ok {
+					got := tc.data.IsInf()
+					if got != want {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
 				}
 			}
-		}
-		{
-			method := Signbit
-			want, ok := tc.want[method]
-			if ok {
-				got := tc.data.Signbit()
-				if got != want {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := Signbit
+				want, ok := tc.want[method]
+				if ok {
+					got := tc.data.Signbit()
+					if got != want {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
 				}
 			}
-		}
+		})
 	}
 }
 
 func TestNumber_String(t *testing.T) {
 	for i, tc := range t_NumberTests {
-		stringer := fmt.Stringer(tc.data)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
+			stringer := fmt.Stringer(tc.data)
 
-		t.Logf("testcase %d: %s", i, stringer.String())
-
-		want, ok := tc.want[String]
-		if ok {
-			got := stringer.String()
-			_want, ok := want.(string)
-			if !ok {
-				t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+			want, ok := tc.want[String]
+			if ok {
+				got := stringer.String()
+				_want, ok := want.(string)
+				if !ok {
+					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+				}
+				if got != _want {
+					t.Errorf("expected: %v, got: %v", want, got)
+				}
 			}
-			if got != _want {
-				t.Errorf("expected: %v, got: %v", want, got)
-			}
-		}
+		})
 	}
 }
 
 func TestNumber_IntegerConvertible(t *testing.T) {
 	for i, tc := range t_NumberTests {
-		converter := runtime.IntegerConvertible(tc.data)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
+			converter := runtime.IntegerConvertible(tc.data)
 
-		t.Logf("testcase %d: %s", i, tc.data.String())
-
-		{
-			method := ToInt
-			want, ok := tc.want[method]
-			if ok {
-				var got int
-				err := converter.ToInt(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(int)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToInt8
-			want, ok := tc.want[method]
-			if ok {
-				var got int8
-				err := converter.ToInt8(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(int8)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToInt
+				want, ok := tc.want[method]
+				if ok {
+					var got int
+					err := converter.ToInt(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(int)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToInt16
-			want, ok := tc.want[method]
-			if ok {
-				var got int16
-				err := converter.ToInt16(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(int16)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToInt32
-			want, ok := tc.want[method]
-			if ok {
-				var got int32
-				err := converter.ToInt32(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(int32)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToInt8
+				want, ok := tc.want[method]
+				if ok {
+					var got int8
+					err := converter.ToInt8(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(int8)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToInt64
-			want, ok := tc.want[method]
-			if ok {
-				var got int64
-				err := converter.ToInt64(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(int64)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToUint
-			want, ok := tc.want[method]
-			if ok {
-				var got uint
-				err := converter.ToUint(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(uint)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToInt16
+				want, ok := tc.want[method]
+				if ok {
+					var got int16
+					err := converter.ToInt16(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(int16)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToUint8
-			want, ok := tc.want[method]
-			if ok {
-				var got uint8
-				err := converter.ToUint8(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(uint8)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToUint16
-			want, ok := tc.want[method]
-			if ok {
-				var got uint16
-				err := converter.ToUint16(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(uint16)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToInt32
+				want, ok := tc.want[method]
+				if ok {
+					var got int32
+					err := converter.ToInt32(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(int32)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToUint32
-			want, ok := tc.want[method]
-			if ok {
-				var got uint32
-				err := converter.ToUint32(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(uint32)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToUint64
-			want, ok := tc.want[method]
-			if ok {
-				var got uint64
-				err := converter.ToUint64(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(uint64)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToInt64
+				want, ok := tc.want[method]
+				if ok {
+					var got int64
+					err := converter.ToInt64(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(int64)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
+			{
+				method := ToUint
+				want, ok := tc.want[method]
+				if ok {
+					var got uint
+					err := converter.ToUint(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(uint)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
+			{
+				method := ToUint8
+				want, ok := tc.want[method]
+				if ok {
+					var got uint8
+					err := converter.ToUint8(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(uint8)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
+			{
+				method := ToUint16
+				want, ok := tc.want[method]
+				if ok {
+					var got uint16
+					err := converter.ToUint16(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(uint16)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
+			{
+				method := ToUint32
+				want, ok := tc.want[method]
+				if ok {
+					var got uint32
+					err := converter.ToUint32(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(uint32)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
+			{
+				method := ToUint64
+				want, ok := tc.want[method]
+				if ok {
+					var got uint64
+					err := converter.ToUint64(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(uint64)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
+		})
 	}
 }
 
 func TestNumber_FloatConvertible(t *testing.T) {
 	for i, tc := range t_NumberTests {
-		converter := runtime.FloatConvertible(tc.data)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
+			converter := runtime.FloatConvertible(tc.data)
 
-		t.Logf("testcase %d: %s", i, tc.data.String())
-
-		{
-			method := ToFloat32
-			want, ok := tc.want[method]
-			if ok {
-				var got float32
-				err := converter.ToFloat32(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(float32)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if got != _want {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToFloat32
+				want, ok := tc.want[method]
+				if ok {
+					var got float32
+					err := converter.ToFloat32(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(float32)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToFloat64
-			want, ok := tc.want[method]
-			if ok {
-				var got float64
-				err := converter.ToFloat64(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(float64)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if (math.IsNaN(_want) && !math.IsNaN(got)) || (!math.IsNaN(_want) && got != _want) {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToFloat64
+				want, ok := tc.want[method]
+				if ok {
+					var got float64
+					err := converter.ToFloat64(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(float64)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if (math.IsNaN(_want) && !math.IsNaN(got)) || (!math.IsNaN(_want) && got != _want) {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
 
+		})
 	}
 }
 
 func TestNumber_DecimalConvertible(t *testing.T) {
 	for i, tc := range t_NumberTests {
-		converter := runtime.DecimalConvertible(tc.data)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
+			converter := runtime.DecimalConvertible(tc.data)
 
-		t.Logf("testcase %d: %s", i, tc.data.String())
-
-		{
-			method := ToBigInt
-			want, ok := tc.want[method]
-			if ok {
-				var got *big.Int
-				err := converter.ToBigInt(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(*big.Int)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToBigInt
+				want, ok := tc.want[method]
+				if ok {
+					var got *big.Int
+					err := converter.ToBigInt(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(*big.Int)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
-		{
-			method := ToBigFloat
-			want, ok := tc.want[method]
-			if ok {
-				var got *big.Float
-				err := converter.ToBigFloat(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(*big.Float)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-					}
-				}
-			}
-		}
-		{
-			method := ToBigRat
-			want, ok := tc.want[method]
-			if ok {
-				var got *big.Rat
-				err := converter.ToBigRat(&got)
-				if err != nil {
-					// the expected value must be type error
-					if _, ok := want.(error); !ok {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-					}
-				} else {
-					_want, ok := want.(*big.Rat)
-					if !ok {
-						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-					}
-					if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
-						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+			{
+				method := ToBigFloat
+				want, ok := tc.want[method]
+				if ok {
+					var got *big.Float
+					err := converter.ToBigFloat(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(*big.Float)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
 					}
 				}
 			}
-		}
+			{
+				method := ToBigRat
+				want, ok := tc.want[method]
+				if ok {
+					var got *big.Rat
+					err := converter.ToBigRat(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(*big.Rat)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if (_want == nil && got != nil) || (_want != nil && got.Cmp(_want) != 0) {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
 
+		})
 	}
 }
 
 func TestNumber_StringConvertible(t *testing.T) {
 	for i, tc := range t_NumberTests {
-		converter := runtime.StringConvertible(tc.data)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, tc.data.String()), func(t *testing.T) {
+			converter := runtime.StringConvertible(tc.data)
 
-		t.Logf("testcase %d: %s", i, tc.data.String())
+			{
+				method := ToString
+				want, ok := tc.want[method]
+				if ok {
+					var got string
+					err := converter.ToString(&got)
+					if err != nil {
+						// the expected value must be type error
+						if _, ok := want.(error); !ok {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+						}
+					} else {
+						_want, ok := want.(string)
+						if !ok {
+							t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+						}
+						if got != _want {
+							t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+						}
+					}
+				}
+			}
 
-		{
-			method := ToString
-			want, ok := tc.want[method]
-			if ok {
-				var got string
-				err := converter.ToString(&got)
+		})
+	}
+}
+
+func TestNumber_IntegerAssignable(t *testing.T) {
+	for i, tc := range t_NumberIntegerAssignableTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
+			var (
+				got    runtime.Number
+				want   = tc.want
+				method = tc.assignToken
+			)
+			assignor := runtime.IntegerAssignable(&got)
+
+			var err error
+			switch method {
+			case SetInt64:
+				value, ok := tc.data.(int64)
+				if !ok {
+					t.Fatalf("fatal: must be type int64, but not %T", value)
+				}
+				err = assignor.SetInt64(value)
+			case SetUint64:
+				value, ok := tc.data.(uint64)
+				if !ok {
+					t.Fatalf("fatal: must be type int64, but not %T", value)
+				}
+				err = assignor.SetUint64(value)
+			default:
+				t.Fatalf("invalid test method token: %s", method)
+			}
+
+			if err != nil {
+				// the expected value must be type error
+				if _, ok := want.(error); !ok {
+					t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+				}
+			} else {
+				_want, ok := want.(runtime.Number)
+				if !ok {
+					t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+				}
+				if !got.Equal(_want) {
+					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestNumber_FloatAssignable(t *testing.T) {
+	for i, tc := range t_NumberFloatAssignableTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
+			var (
+				got    runtime.Number
+				want   = tc.want
+				method = SetFloat64
+			)
+			assignor := runtime.FloatAssignable(&got)
+
+			{
+				err := assignor.SetFloat64(tc.data)
 				if err != nil {
 					// the expected value must be type error
 					if _, ok := want.(error); !ok {
 						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
 					}
 				} else {
-					_want, ok := want.(string)
+					_want, ok := want.(runtime.Number)
 					if !ok {
 						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
 					}
-					if got != _want {
+					if !got.Equal(_want) {
 						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
 					}
 				}
 			}
-		}
-
-	}
-}
-
-func TestNumber_IntegerAssignable(t *testing.T) {
-	for i, tc := range t_NumberIntegerAssignableTests {
-		var (
-			got    runtime.Number
-			want   = tc.want
-			method = tc.assignToken
-		)
-		assignor := runtime.IntegerAssignable(&got)
-
-		t.Logf("testcase %d: %v", i, tc.data)
-
-		var err error
-		switch method {
-		case SetInt64:
-			value, ok := tc.data.(int64)
-			if !ok {
-				t.Fatalf("fatal: testcase %d must be type int64, but not %T", i, value)
-			}
-			err = assignor.SetInt64(value)
-		case SetUint64:
-			value, ok := tc.data.(uint64)
-			if !ok {
-				t.Fatalf("fatal: testcase %d must be type int64, but not %T", i, value)
-			}
-			err = assignor.SetUint64(value)
-		default:
-			t.Fatalf("invalid test method token: %s", method)
-		}
-
-		if err != nil {
-			// the expected value must be type error
-			if _, ok := want.(error); !ok {
-				t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-			}
-		} else {
-			_want, ok := want.(runtime.Number)
-			if !ok {
-				t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-			}
-			if !got.Equal(_want) {
-				t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-			}
-		}
-	}
-}
-
-func TestNumber_FloatAssignable(t *testing.T) {
-	for i, tc := range t_NumberFloatAssignableTests {
-		var (
-			got    runtime.Number
-			want   = tc.want
-			method = SetFloat64
-		)
-		assignor := runtime.FloatAssignable(&got)
-
-		t.Logf("testcase %d: %v", i, tc.data)
-
-		{
-			err := assignor.SetFloat64(tc.data)
-			if err != nil {
-				// the expected value must be type error
-				if _, ok := want.(error); !ok {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-				}
-			} else {
-				_want, ok := want.(runtime.Number)
-				if !ok {
-					t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-				}
-				if !got.Equal(_want) {
-					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-				}
-			}
-		}
+		})
 	}
 }
 
 func TestNumber_DecimalAssignable(t *testing.T) {
 	for i, tc := range t_NumberDecimalAssignableTests {
-		var (
-			got    runtime.Number
-			want   = tc.want
-			method = tc.assignToken
-		)
-		assignor := runtime.DecimalAssignable(&got)
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
+			var (
+				got    runtime.Number
+				want   = tc.want
+				method = tc.assignToken
+			)
+			assignor := runtime.DecimalAssignable(&got)
 
-		t.Logf("testcase %d: %v", i, tc.data)
-
-		var err error
-		switch method {
-		case SetBigInt:
-			value, ok := tc.data.(*big.Int)
-			if !ok {
-				t.Fatalf("fatal: testcase %d must be type *big.Int, but not %T", i, value)
+			var err error
+			switch method {
+			case SetBigInt:
+				value, ok := tc.data.(*big.Int)
+				if !ok {
+					t.Fatalf("fatal: must be type *big.Int, but not %T", value)
+				}
+				err = assignor.SetBigInt(value)
+			case SetBigFloat:
+				value, ok := tc.data.(*big.Float)
+				if !ok {
+					t.Fatalf("fatal: must be type *big.Float, but not %T", value)
+				}
+				err = assignor.SetBigFloat(value)
+			case SetBigRat:
+				value, ok := tc.data.(*big.Rat)
+				if !ok {
+					t.Fatalf("fatal: must be type *big.Rat, but not %T", value)
+				}
+				err = assignor.SetBigRat(value)
+			default:
+				t.Fatalf("invalid test method token: %s", method)
 			}
-			err = assignor.SetBigInt(value)
-		case SetBigFloat:
-			value, ok := tc.data.(*big.Float)
-			if !ok {
-				t.Fatalf("fatal: testcase %d must be type *big.Float, but not %T", i, value)
-			}
-			err = assignor.SetBigFloat(value)
-		case SetBigRat:
-			value, ok := tc.data.(*big.Rat)
-			if !ok {
-				t.Fatalf("fatal: testcase %d must be type *big.Rat, but not %T", i, value)
-			}
-			err = assignor.SetBigRat(value)
-		default:
-			t.Fatalf("invalid test method token: %s", method)
-		}
 
-		if err != nil {
-			// the expected value must be type error
-			if _, ok := want.(error); !ok {
-				t.Errorf("expected (method %s): %v, got: %v", method, want, err)
-			}
-		} else {
-			_want, ok := want.(runtime.Number)
-			if !ok {
-				t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
-			}
-			if !got.Equal(_want) {
-				t.Errorf("expected (method %s): %v, got: %v", method, want, got)
-			}
-		}
-
-	}
-}
-
-func TestNumber_StringAssignable(t *testing.T) {
-	for i, tc := range t_NumberUnmarshalTextTests {
-		var (
-			got    runtime.Number
-			want   = tc.want
-			method = SetString
-		)
-		assignor := runtime.StringAssignable(&got)
-
-		t.Logf("testcase %d: %v", i, string(tc.data))
-
-		{
-			err := assignor.SetString(string(tc.data))
 			if err != nil {
 				// the expected value must be type error
 				if _, ok := want.(error); !ok {
@@ -1077,177 +1052,213 @@ func TestNumber_StringAssignable(t *testing.T) {
 					t.Errorf("expected (method %s): %v, got: %v", method, want, got)
 				}
 			}
-		}
+
+		})
 	}
 }
 
-func TestNumber_BinaryMarshaler(t *testing.T) {
-	for i, tc := range t_NumberMarshalBinaryTests {
-		if tc.source == nil {
-			continue
-		}
-		var (
-			data runtime.Number
-			want = tc.binary
-		)
-		data, ok := tc.source.(runtime.Number)
-		if !ok {
-			t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", data, tc.source)
-		}
+func TestNumber_StringAssignable(t *testing.T) {
+	for i, tc := range t_NumberUnmarshalTextTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got    runtime.Number
+				want   = tc.want
+				method = SetString
+			)
+			assignor := runtime.StringAssignable(&got)
 
-		marshaler := encoding.BinaryMarshaler(data)
-
-		t.Logf("testcase %d: %v", i, tc.source)
-
-		if want != nil {
-			got, err := marshaler.MarshalBinary()
-			if err != nil {
-				t.Errorf("expected: %v, got: %v", nil, err)
-			} else {
-				if !reflect.DeepEqual(got, want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+			{
+				err := assignor.SetString(string(tc.data))
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+					}
+				} else {
+					_want, ok := want.(runtime.Number)
+					if !ok {
+						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
 				}
 			}
-		}
+		})
+	}
+}
+
+func TestNumber_MarshalBinary(t *testing.T) {
+	for i, tc := range t_NumberMarshalBinaryTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				data = tc.source
+				want = tc.binary
+			)
+
+			marshaler := encoding.BinaryMarshaler(data)
+
+			if want != nil {
+				got, err := marshaler.MarshalBinary()
+				if err != nil {
+					t.Errorf("expected: %v, got: %v", nil, err)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
+				}
+			}
+		})
 	}
 }
 
 func TestNumber_UnmarshalBinary(t *testing.T) {
 	for i, tc := range t_NumberMarshalBinaryTests {
-		var (
-			got  runtime.Number
-			want = tc.source
-			data = tc.binary
-		)
-		marshaler := encoding.BinaryUnmarshaler(&got)
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				want = tc.source
+				data = tc.binary
+			)
+			marshaler := encoding.BinaryUnmarshaler(&got)
 
-		t.Logf("testcase %d: %v", i, tc.binary)
-
-		{
-			err := marshaler.UnmarshalBinary(data)
-			if err != nil {
-				// the expected value must be nil
-				if want != nil {
+			{
+				err := marshaler.UnmarshalBinary(data)
+				if err != nil {
+					// the expected value must be nil
 					t.Errorf("expected: %v, got: %v", want, err)
-				}
-				// t.Log(err)
-			} else {
-				_want, ok := want.(runtime.Number)
-				if !ok {
-					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
-				}
-				if !reflect.DeepEqual(got, _want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
 				}
 			}
-		}
+		})
+	}
+}
+
+func TestNumber_UnmarshalBinaryErrors(t *testing.T) {
+	for i, tc := range t_NumberUnmarshalBadBinaryTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.reason), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				data = tc.binary
+			)
+			marshaler := encoding.BinaryUnmarshaler(&got)
+
+			err := marshaler.UnmarshalBinary(data)
+			if err == nil {
+				// the expected value must be nil
+				t.Errorf("expected: error, got: %v", got)
+			}
+		})
 	}
 }
 
 func TestNumber_MarshalText(t *testing.T) {
 	for i, tc := range t_NumberMarshalTextTests {
-		var (
-			source = tc.source
-			want   = tc.want
-		)
-		marshaler := encoding.TextMarshaler(source)
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				source = tc.source
+				want   = tc.want
+			)
+			marshaler := encoding.TextMarshaler(source)
 
-		t.Logf("testcase %d: %v", i, tc.source)
-
-		if want != nil {
-			got, err := marshaler.MarshalText()
-			if err != nil {
-				t.Errorf("expected: %v, got: %v", nil, err)
-			} else {
-				if !reflect.DeepEqual(got, want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+			if want != nil {
+				got, err := marshaler.MarshalText()
+				if err != nil {
+					t.Errorf("expected: %v, got: %v", nil, err)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
 				}
 			}
-		}
+		})
 	}
 }
 
 func TestNumber_UnmarshalText(t *testing.T) {
 	for i, tc := range t_NumberUnmarshalTextTests {
-		var (
-			got  runtime.Number
-			want = tc.want
-		)
-		unmarshaler := encoding.TextUnmarshaler(&got)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				want = tc.want
+			)
+			unmarshaler := encoding.TextUnmarshaler(&got)
 
-		t.Logf("testcase %d: %s", i, string(tc.data))
-
-		if want != nil {
-			err := unmarshaler.UnmarshalText(tc.data)
-			if err != nil {
-				// the expected value must be type error
-				if _, ok := want.(error); !ok {
-					t.Errorf("expected: %v, got: %v", want, err)
-				}
-			} else {
-				_want, ok := want.(runtime.Number)
-				if !ok {
-					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
-				}
-				if !got.Equal(_want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+			if want != nil {
+				err := unmarshaler.UnmarshalText(tc.data)
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected: %v, got: %v", want, err)
+					}
+				} else {
+					_want, ok := want.(runtime.Number)
+					if !ok {
+						t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
 				}
 			}
-		}
 
+		})
 	}
 }
 
 func TestNumber_MarshalJSON(t *testing.T) {
 	for i, tc := range t_NumberMarshalJSONTests {
-		var (
-			source = tc.source
-			want   = tc.want
-		)
-		marshaler := json.Marshaler(source)
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				source = tc.source
+				want   = tc.want
+			)
+			marshaler := json.Marshaler(source)
 
-		t.Logf("testcase %d: %v", i, tc.source)
-
-		if want != nil {
-			got, err := marshaler.MarshalJSON()
-			if err != nil {
-				t.Errorf("expected: %v, got: %v", nil, err)
-			} else {
-				if !reflect.DeepEqual(got, want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+			if want != nil {
+				got, err := marshaler.MarshalJSON()
+				if err != nil {
+					t.Errorf("expected: %v, got: %v", nil, err)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
 				}
 			}
-		}
+		})
 	}
 }
 
 func TestNumber_UnmarshalJSON(t *testing.T) {
 	for i, tc := range t_NumberUnmarshalJSONTests {
-		var (
-			got  runtime.Number
-			want = tc.want
-		)
-		unmarshaler := json.Unmarshaler(&got)
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				want = tc.want
+			)
+			unmarshaler := json.Unmarshaler(&got)
 
-		t.Logf("testcase %d: %s", i, string(tc.data))
+			if want != nil {
+				err := unmarshaler.UnmarshalJSON(tc.data)
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected: %v, got: %v", want, err)
+					}
 
-		if want != nil {
-			err := unmarshaler.UnmarshalJSON(tc.data)
-			if err != nil {
-				// the expected value must be type error
-				if _, ok := want.(error); !ok {
-					t.Errorf("expected: %v, got: %v", want, err)
-				}
-
-			} else {
-				_want, ok := want.(runtime.Number)
-				if !ok {
-					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
-				}
-				if !got.Equal(_want) {
-					t.Errorf("expected: %v, got: %v", want, got)
+				} else {
+					_want, ok := want.(runtime.Number)
+					if !ok {
+						t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
 				}
 			}
-		}
+		})
 	}
 }
