@@ -3,11 +3,13 @@ package runtime_test
 import (
 	"apiy/runtime"
 	"bytes"
+	"encoding"
 	"encoding/gob"
 	"errors"
 	"fmt"
 	"math"
 	"math/big"
+	"reflect"
 	"testing"
 )
 
@@ -627,7 +629,7 @@ var (
 		{(*big.Rat)(nil), SetBigRat, runtime.InitNaNDecimal()},
 	}
 
-	t_DecimalGobEncodeDecodeTests = []struct {
+	t_DecimalMarshalBinaryTests = []struct {
 		name string
 		data runtime.Decimal
 	}{
@@ -643,9 +645,9 @@ var (
 		{"neg_inf", runtime.InitInfDecimal(true)},
 	}
 
-	t_DecimalGobDecodeBadBinaryDataTests = []struct {
-		name string
-		data []byte
+	t_DecimalUnmarshalBadBinaryDataTests = []struct {
+		reason string
+		binary []byte
 	}{
 		{"empty", []byte{}},
 		{"finite_missing_payload", []byte{0}},
@@ -657,6 +659,100 @@ var (
 		{"inf_extra_bytes", []byte{2, 0, 0}},
 		{"invalid_flag_combined", []byte{3}},
 		{"invalid_flag_unknown", []byte{4}},
+	}
+
+	t_DecimalMarshalTextTests = []struct {
+		source runtime.Decimal
+		want   []byte
+	}{
+		{runtime.InitNaNDecimal(), []byte("NaN")},
+		{runtime.InitInfDecimal(false), []byte("+Inf")},
+		{runtime.InitInfDecimal(true), []byte("-Inf")},
+		{runtime.InitDecimalFromInt64(0), []byte("0")},
+		{runtime.InitDecimalFromFloat64(float64(170141183460469231731687303715884105727)), []byte("170141183460469231731687303715884105728")},
+		{runtime.InitDecimalFromFloat64(72.4), []byte("72.40000000000000568434188608080148696899")},
+		{runtime.InitDecimal(__BigRatFromString("170141183460469231731687303715884105727")), []byte("170141183460469231731687303715884105727")},
+	}
+
+	t_DecimalUnmarshalTextTests = []struct {
+		data []byte
+		want any
+	}{
+		{[]byte("0b11"), runtime.InitDecimal(big.NewRat(3, 1))},
+		{[]byte("-42"), runtime.InitDecimal(big.NewRat(-42, 1))},
+		{[]byte("-0600"), runtime.InitDecimal(big.NewRat(-600, 1))},
+		{[]byte("0b0100"), runtime.InitDecimal(big.NewRat(4, 1))},
+		// see: https://go.dev/ref/spec#Integer_literals
+		{[]byte("42"), runtime.InitDecimal(big.NewRat(42, 1))},
+		{[]byte("4_2"), runtime.InitDecimal(big.NewRat(42, 1))},
+		{[]byte("0600"), runtime.InitDecimal(big.NewRat(600, 1))},
+		{[]byte("0900"), runtime.InitDecimal(big.NewRat(900, 1))},
+		{[]byte("0_600"), runtime.InitDecimal(big.NewRat(600, 1))},
+		{[]byte("+0x10"), runtime.InitDecimal(big.NewRat(16, 1))},
+		{[]byte("-0x10"), runtime.InitDecimal(big.NewRat(-16, 1))},
+		{[]byte("0XBadFace"), runtime.InitDecimal(big.NewRat(0x0badface, 1))},
+		{[]byte("0xBadFace"), runtime.InitDecimal(big.NewRat(0x0badface, 1))},
+		{[]byte("0xBad_Face"), runtime.InitDecimal(big.NewRat(0x0badface, 1))},
+		{[]byte("0o600"), runtime.InitDecimal(big.NewRat(0o600, 1))},
+		{[]byte("0O600"), runtime.InitDecimal(big.NewRat(0o600, 1))},
+		{[]byte("0x677a2fcc40c6"), runtime.InitDecimal(big.NewRat(0x677a2fcc40c6, 1))},
+		{[]byte("0x_67_7a_2f_cc_40_c6"), runtime.InitDecimal(big.NewRat(0x677a2fcc40c6, 1))},
+		{[]byte("170141183460469231731687303715884105727"), runtime.InitDecimal(__BigRatFromString("170141183460469231731687303715884105727"))},
+		{[]byte("170_141183_460469_231731_687303_715884_105727"), runtime.InitDecimal(__BigRatFromString("170141183460469231731687303715884105727"))},
+		{[]byte("_42"), errors.ErrUnsupported},        // an identifier, not an integer literal
+		{[]byte("42_"), errors.ErrUnsupported},        // invalid: _ must separate successive digits
+		{[]byte("4__2"), errors.ErrUnsupported},       // invalid: only one _ at a time
+		{[]byte("0_xBadFace"), errors.ErrUnsupported}, // invalid: _ must separate successive digits
+		// // see: https://go.dev/ref/spec#Floating-point_literals
+		{[]byte("0."), runtime.InitDecimal(big.NewRat(0, 1))}, // cast to int64 automatically
+		{[]byte("72.40"), runtime.InitDecimal(big.NewRat(7240, 1e2))},
+		{[]byte("072.40"), runtime.InitDecimal(big.NewRat(7240, 1e2))},
+		{[]byte("2.71828"), runtime.InitDecimal(big.NewRat(271828, 1e5))},
+		{[]byte("1.e+0"), runtime.InitDecimal(big.NewRat(1, 1))}, // cast to int64 automatically
+		{[]byte("6.67428e-11"), runtime.InitDecimal(big.NewRat(667428, 1e16))},
+		{[]byte("1E6"), runtime.InitDecimal(big.NewRat(1e6, 1))}, // cast to int64 automatically
+		{[]byte(".25"), runtime.InitDecimal(big.NewRat(25, 1e2))},
+		{[]byte(".12345E+5"), runtime.InitDecimal(big.NewRat(12345, 1))}, // cast to int64 automatically
+		{[]byte("0x1p-2"), runtime.InitDecimal(big.NewRat(25, 1e2))},
+		{[]byte("0x2.p10"), runtime.InitDecimal(big.NewRat(2048, 1))}, // cast to int64 automatically
+		{[]byte("0x1.Fp+0"), runtime.InitDecimal(big.NewRat(19375, 1e4))},
+		{[]byte("0X.8p-0"), runtime.InitDecimal(big.NewRat(5, 10))},
+		{[]byte("0X_1FFFP-16"), runtime.InitDecimal(big.NewRat(1249847412109375, 1e16))},
+		{[]byte("0X1FFFP-16"), runtime.InitDecimal(big.NewRat(1249847412109375, 1e16))},
+		{[]byte("0x15e-2"), errors.ErrUnsupported},                 // == 0x15e - 2 (integer subtraction)
+		{[]byte("0x.p1"), errors.ErrUnsupported},                   // invalid: mantissa has no digits
+		{[]byte("1p-2"), runtime.InitDecimal(big.NewRat(25, 1e2))}, // big.Rat, big.Float can parse this format
+		{[]byte("0x1.5e-2"), errors.ErrUnsupported},                // invalid: hexadecimal mantissa requires p exponent
+		{[]byte("1_.5"), errors.ErrUnsupported},                    // invalid: _ must separate successive digits
+		{[]byte("1._5"), errors.ErrUnsupported},                    // invalid: _ must separate successive digits
+		{[]byte("1.5_e1"), errors.ErrUnsupported},                  // invalid: _ must separate successive digits
+		{[]byte("1.5e_1"), errors.ErrUnsupported},                  // invalid: _ must separate successive digits
+		{[]byte("1.5e1_"), errors.ErrUnsupported},                  // invalid: _ must separate successive digits
+		// // number boundary
+		{[]byte("0"), runtime.InitDecimal(big.NewRat(0, 1))},
+		{[]byte("-9223372036854775808"), runtime.InitDecimal(big.NewRat(-9223372036854775808, 1))},          // math.MinInt64
+		{[]byte("-9223372036854775809"), runtime.InitDecimal(__BigRatFromString("-9223372036854775809"))},   // math.MinInt64 - 1
+		{[]byte("9007199254740990.0"), runtime.InitDecimal(big.NewRat(9007199254740990, 1))},                // maxFloat64Significand - 2, cast to int64 automatically
+		{[]byte("9007199254740991.0"), runtime.InitDecimal(big.NewRat(9007199254740991, 1))},                // maxFloat64Significand - 1, cast to int64 automatically
+		{[]byte("9007199254740992.0"), runtime.InitDecimal(big.NewRat(9007199254740992, 1))},                // maxFloat64Significand
+		{[]byte("9007199254740993.0"), runtime.InitDecimal(big.NewRat(9007199254740993, 1))},                // maxFloat64Significand + 1
+		{[]byte("-9007199254740990.0"), runtime.InitDecimal(big.NewRat(-9007199254740990, 1))},              // minFloat64Significand + 2, cast to int64 automatically
+		{[]byte("-9007199254740991.0"), runtime.InitDecimal(big.NewRat(-9007199254740991, 1))},              // minFloat64Significand + 1, cast to int64 automatically
+		{[]byte("-9007199254740992.0"), runtime.InitDecimal(big.NewRat(-9007199254740992, 1))},              // minFloat64Significand
+		{[]byte("-9007199254740993.0"), runtime.InitDecimal(big.NewRat(-9007199254740993, 1))},              // minFloat64Significand - 1
+		{[]byte("9223372036854775807"), runtime.InitDecimal(big.NewRat(9223372036854775807, 1))},            // math.MaxInt64
+		{[]byte("9223372036854775808"), runtime.InitDecimal(new(big.Rat).SetUint64(9223372036854775808))},   // math.MaxInt64 + 1
+		{[]byte("18446744073709551615"), runtime.InitDecimal(new(big.Rat).SetUint64(18446744073709551615))}, // math.MaxUint64
+		{[]byte("18446744073709551616"), runtime.InitDecimal(__BigRatFromString("18446744073709551616"))},   // math.MaxUint64 + 1
+		// special
+		{[]byte("NaN"), runtime.InitNaNDecimal()},
+		{[]byte("nan"), runtime.InitNaNDecimal()},
+		{[]byte("inf"), runtime.InitInfDecimal(false)},
+		{[]byte("+inf"), runtime.InitInfDecimal(false)},
+		{[]byte("-inf"), runtime.InitInfDecimal(true)},
+		{[]byte("infxxx"), errors.ErrUnsupported},
+		{[]byte("Infinityjunk"), errors.ErrUnsupported},
+		{[]byte("NaNtail"), errors.ErrUnsupported},
 	}
 )
 
@@ -717,7 +813,7 @@ func TestDecimal_String(t *testing.T) {
 				got := stringer.String()
 				_want, ok := want.(string)
 				if !ok {
-					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+					t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
 				}
 				if got != _want {
 					t.Errorf("expected: %v, got: %v", want, got)
@@ -1244,8 +1340,39 @@ func TestDecimal_DecimalAssignable(t *testing.T) {
 	}
 }
 
+func TestDecimal_StringAssignable(t *testing.T) {
+	for i, tc := range t_DecimalUnmarshalTextTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got    runtime.Decimal
+				want   = tc.want
+				method = SetString
+			)
+			assignor := runtime.StringAssignable(&got)
+
+			{
+				err := assignor.SetString(string(tc.data))
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, err)
+					}
+				} else {
+					_want, ok := want.(runtime.Decimal)
+					if !ok {
+						t.Fatalf("fatal: (method %s) must be type %T, but not %[3]T(%[3]v)", method, got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected (method %s): %v, got: %v", method, want, got)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestDecimal_GobEncodeDecode(t *testing.T) {
-	for i, tc := range t_DecimalGobEncodeDecodeTests {
+	for i, tc := range t_DecimalMarshalBinaryTests {
 		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.name), func(t *testing.T) {
 			{
 				var (
@@ -1286,11 +1413,11 @@ func TestDecimal_GobEncodeDecode(t *testing.T) {
 }
 
 func TestDecimal_GobDecodeErrors(t *testing.T) {
-	for i, tc := range t_DecimalGobDecodeBadBinaryDataTests {
-		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.name), func(t *testing.T) {
+	for i, tc := range t_DecimalUnmarshalBadBinaryDataTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.reason), func(t *testing.T) {
 			var (
 				got  runtime.Decimal
-				data = tc.data
+				data = tc.binary
 			)
 			decoder := gob.GobDecoder(&got)
 
@@ -1299,6 +1426,102 @@ func TestDecimal_GobDecodeErrors(t *testing.T) {
 				// the expected value must be nil
 				t.Errorf("expected: error, got: %v", got)
 			}
+		})
+	}
+}
+
+func TestDecimal_BinaryMarshalUnmarshal(t *testing.T) {
+	for i, tc := range t_DecimalMarshalBinaryTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.name), func(t *testing.T) {
+			{
+				var (
+					got  runtime.Decimal
+					want = tc.data
+				)
+				raw, err := want.MarshalBinary()
+				if err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+				if err := got.UnmarshalBinary(raw); err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+
+				if !got.Equal(want) {
+					t.Errorf("expected: %v, got: %v", want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDecimal_UnmarshalBinaryErrors(t *testing.T) {
+	for i, tc := range t_DecimalUnmarshalBadBinaryDataTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.reason), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				data = tc.binary
+			)
+			marshaler := encoding.BinaryUnmarshaler(&got)
+
+			err := marshaler.UnmarshalBinary(data)
+			if err == nil {
+				// the expected value must be nil
+				t.Errorf("expected: error, got: %v", got)
+			}
+		})
+	}
+}
+
+func TestDecimal_MarshalText(t *testing.T) {
+	for i, tc := range t_DecimalMarshalTextTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				source = tc.source
+				want   = tc.want
+			)
+			marshaler := encoding.TextMarshaler(source)
+
+			if want != nil {
+				got, err := marshaler.MarshalText()
+				if err != nil {
+					t.Errorf("expected: %v, got: %v", nil, err)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestDecimal_UnmarshalText(t *testing.T) {
+	for i, tc := range t_DecimalUnmarshalTextTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got  runtime.Decimal
+				want = tc.want
+			)
+			unmarshaler := encoding.TextUnmarshaler(&got)
+
+			if want != nil {
+				err := unmarshaler.UnmarshalText(tc.data)
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected: %v, got: %v", want, err)
+					}
+				} else {
+					_want, ok := want.(runtime.Decimal)
+					if !ok {
+						t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
+				}
+			}
+
 		})
 	}
 }

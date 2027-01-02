@@ -2,7 +2,9 @@ package runtime_test
 
 import (
 	"apiy/runtime"
+	"bytes"
 	"encoding"
+	"encoding/gob"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -317,7 +319,7 @@ var (
 	}
 
 	t_NumberMarshalBinaryTests = []struct {
-		source runtime.Number
+		data   runtime.Number
 		binary []byte
 	}{
 		{runtime.InitNaNNumber(), []byte{1}},
@@ -338,7 +340,7 @@ var (
 		{runtime.InitFloat64Number(72.4), []byte{48, 64, 82, 25, 153, 153, 153, 153, 154}},
 	}
 
-	t_NumberUnmarshalBadBinaryTests = []struct {
+	t_NumberUnmarshalBadBinaryDataTests = []struct {
 		reason string
 		binary []byte
 	}{
@@ -366,19 +368,6 @@ var (
 		{runtime.InitFloat64Number(72.4), []byte("72.4")},
 	}
 
-	t_NumberMarshalJSONTests = []struct {
-		source runtime.Number
-		want   []byte
-	}{
-		{runtime.InitNaNNumber(), []byte("null")},
-		{runtime.InitInfNumber(false), []byte("\"+Inf\"")},
-		{runtime.InitInfNumber(true), []byte("\"-Inf\"")},
-		{runtime.InitInt64Number(0), []byte("0")},
-		{runtime.InitRawNumber(0b11), []byte("\"0x00000003\"")},
-		{runtime.InitFloat64Number(float64(170141183460469231731687303715884105727)), []byte("1.7014118346046923e+38")},
-		{runtime.InitFloat64Number(72.4), []byte("72.4")},
-	}
-
 	t_NumberUnmarshalTextTests = []struct {
 		data []byte
 		want any
@@ -386,6 +375,7 @@ var (
 		{[]byte("0b11"), runtime.InitRawNumber(0b11)},
 		{[]byte("-42"), runtime.InitInt64Number(-42)},
 		{[]byte("-0600"), runtime.InitInt64Number(-600)},
+		{[]byte("0b0100"), runtime.InitRawNumber(4)},
 		// see: https://go.dev/ref/spec#Integer_literals
 		{[]byte("42"), runtime.InitInt64Number(42)},
 		{[]byte("4_2"), runtime.InitInt64Number(42)},
@@ -407,7 +397,6 @@ var (
 		{[]byte("42_"), errors.ErrUnsupported},        // invalid: _ must separate successive digits
 		{[]byte("4__2"), errors.ErrUnsupported},       // invalid: only one _ at a time
 		{[]byte("0_xBadFace"), errors.ErrUnsupported}, // invalid: _ must separate successive digits
-		{[]byte("0b0100"), runtime.InitRawNumber(4)},
 		// see: https://go.dev/ref/spec#Floating-point_literals
 		{[]byte("0."), runtime.InitInt64Number(0)}, // cast to int64 automatically
 		{[]byte("72.40"), runtime.InitFloat64Number(72.40)},
@@ -458,6 +447,19 @@ var (
 		{[]byte("infxxx"), errors.ErrUnsupported},
 		{[]byte("Infinityjunk"), errors.ErrUnsupported},
 		{[]byte("NaNtail"), errors.ErrUnsupported},
+	}
+
+	t_NumberMarshalJSONTests = []struct {
+		source runtime.Number
+		want   []byte
+	}{
+		{runtime.InitNaNNumber(), []byte("null")},
+		{runtime.InitInfNumber(false), []byte("\"+Inf\"")},
+		{runtime.InitInfNumber(true), []byte("\"-Inf\"")},
+		{runtime.InitInt64Number(0), []byte("0")},
+		{runtime.InitRawNumber(0b11), []byte("\"0x00000003\"")},
+		{runtime.InitFloat64Number(float64(170141183460469231731687303715884105727)), []byte("1.7014118346046923e+38")},
+		{runtime.InitFloat64Number(72.4), []byte("72.4")},
 	}
 
 	t_NumberUnmarshalJSONTests = append(t_NumberUnmarshalTextTests, []struct {
@@ -526,7 +528,7 @@ func TestNumber_String(t *testing.T) {
 				got := stringer.String()
 				_want, ok := want.(string)
 				if !ok {
-					t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+					t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
 				}
 				if got != _want {
 					t.Errorf("expected: %v, got: %v", want, got)
@@ -1088,11 +1090,70 @@ func TestNumber_StringAssignable(t *testing.T) {
 	}
 }
 
+func TestNumber_GobEncodeDecode(t *testing.T) {
+	for i, tc := range t_NumberMarshalBinaryTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
+			{
+				var (
+					got  runtime.Number
+					want = tc.data
+				)
+				raw, err := want.GobEncode()
+				if err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+				if err := got.GobDecode(raw); err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+
+				if !got.Equal(want) {
+					t.Errorf("expected: %v, got: %v", want, got)
+				}
+			}
+
+			{
+				var (
+					buf  bytes.Buffer
+					got  runtime.Number
+					want = tc.data
+				)
+				if err := gob.NewEncoder(&buf).Encode(want); err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+				if err := gob.NewDecoder(&buf).Decode(&got); err != nil {
+					t.Fatalf("failed: %v", err)
+				}
+				if !got.Equal(want) {
+					t.Errorf("expected: %v, got: %v", want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestNumber_GobDecodeErrors(t *testing.T) {
+	for i, tc := range t_NumberUnmarshalBadBinaryDataTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.reason), func(t *testing.T) {
+			var (
+				got  runtime.Number
+				data = tc.binary
+			)
+			decoder := gob.GobDecoder(&got)
+
+			err := decoder.GobDecode(data)
+			if err == nil {
+				// the expected value must be nil
+				t.Errorf("expected: error, got: %v", got)
+			}
+		})
+	}
+}
+
 func TestNumber_MarshalBinary(t *testing.T) {
 	for i, tc := range t_NumberMarshalBinaryTests {
-		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
 			var (
-				data = tc.source
+				data = tc.data
 				want = tc.binary
 			)
 
@@ -1114,10 +1175,10 @@ func TestNumber_MarshalBinary(t *testing.T) {
 
 func TestNumber_UnmarshalBinary(t *testing.T) {
 	for i, tc := range t_NumberMarshalBinaryTests {
-		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.data), func(t *testing.T) {
 			var (
 				got  runtime.Number
-				want = tc.source
+				want = tc.data
 				data = tc.binary
 			)
 			marshaler := encoding.BinaryUnmarshaler(&got)
@@ -1138,7 +1199,7 @@ func TestNumber_UnmarshalBinary(t *testing.T) {
 }
 
 func TestNumber_UnmarshalBinaryErrors(t *testing.T) {
-	for i, tc := range t_NumberUnmarshalBadBinaryTests {
+	for i, tc := range t_NumberUnmarshalBadBinaryDataTests {
 		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.reason), func(t *testing.T) {
 			var (
 				got  runtime.Number
@@ -1197,7 +1258,7 @@ func TestNumber_UnmarshalText(t *testing.T) {
 				} else {
 					_want, ok := want.(runtime.Number)
 					if !ok {
-						t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+						t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
 					}
 					if !got.Equal(_want) {
 						t.Errorf("expected: %v, got: %v", want, got)
@@ -1252,7 +1313,7 @@ func TestNumber_UnmarshalJSON(t *testing.T) {
 				} else {
 					_want, ok := want.(runtime.Number)
 					if !ok {
-						t.Fatalf("fatal: must be type %T, but not %[2]T(%[2]v)", got, want)
+						t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
 					}
 					if !got.Equal(_want) {
 						t.Errorf("expected: %v, got: %v", want, got)
