@@ -3,6 +3,7 @@ package runtime
 import (
 	"encoding"
 	"encoding/gob"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -21,8 +22,8 @@ var (
 	_ encoding.BinaryUnmarshaler = new(Decimal)
 	_ encoding.TextMarshaler     = Decimal{}
 	_ encoding.TextUnmarshaler   = new(Decimal)
-	// _ json.Marshaler             = Number{}
-	// _ json.Unmarshaler           = new(Number)
+	_ json.Marshaler             = Decimal{}
+	_ json.Unmarshaler           = new(Decimal)
 )
 
 type Decimal struct {
@@ -249,31 +250,37 @@ func (d Decimal) MarshalText() (text []byte, err error) {
 
 // UnmarshalText implements [encoding.TextUnmarshaler].
 func (d *Decimal) UnmarshalText(text []byte) error {
-	if len(text) == 0 {
-		return errors.New("invalid operation")
-	}
-
-	flag, sign := parseNonFiniteString(string(text))
-	if flag != 0 {
-		switch {
-		case isFlagNaN(flag):
-			d.setNaN()
-			return nil
-		case isFlagInf(flag):
-			d.setInf(sign)
-			return nil
-		default:
-			panic("unreachable")
-		}
-	}
-
-	var z big.Rat
-	err := z.UnmarshalText(text)
+	err := d.parse(text)
 	if err != nil {
-		return err
+		return fmt.Errorf("Decimal.UnmarshalText: cannot unmarshal %q", text)
 	}
-	d.setFinite().Set(&z)
 	return nil
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (d Decimal) MarshalJSON() ([]byte, error) {
+	if d.IsNaN() {
+		return []byte("null"), nil
+	}
+
+	str := d.Text()
+	if d.flag != 0 {
+		str = `"` + str + `"`
+	}
+	return []byte(str), nil
+}
+
+// UnmarshalJSON implements [json.Unmarshaler].
+func (d *Decimal) UnmarshalJSON(data []byte) error {
+	if data[0] == 'n' && len(data) == 4 && string(data) == "null" {
+		d.setNaN()
+		return nil
+	}
+
+	if len(data) > 2 && data[0] == '"' && data[len(data)-1] == '"' {
+		data = data[len(`"`) : len(data)-len(`"`)]
+	}
+	return d.parse(data)
 }
 
 // ToInt implements [IntegerConvertible].
@@ -657,7 +664,15 @@ func (d *Decimal) SetBigRat(value *big.Rat) error {
 
 // SetString implements [StringAssignable].
 func (d *Decimal) SetString(value string) error {
-	flag, sign := parseNonFiniteString(value)
+	return d.parse([]byte(value))
+}
+
+func (d *Decimal) parse(data []byte) error {
+	if len(data) == 0 {
+		return errors.New("invalid operation")
+	}
+
+	flag, sign := parseNonFiniteString(string(data))
 	if flag != 0 {
 		switch {
 		case isFlagNaN(flag):
@@ -666,11 +681,12 @@ func (d *Decimal) SetString(value string) error {
 		case isFlagInf(flag):
 			d.setInf(sign)
 			return nil
+		default:
+			panic("unreachable")
 		}
-		return errors.New("invalid operation")
 	}
 
-	r, ok := new(big.Rat).SetString(value)
+	r, ok := new(big.Rat).SetString(string(data))
 	if ok {
 		d.setFinite().Set(r)
 		return nil

@@ -285,8 +285,12 @@ func (n Number) MarshalText() ([]byte, error) {
 }
 
 // UnmarshalText implements [encoding.TextUnmarshaler].
-func (n *Number) UnmarshalText(data []byte) error {
-	return n.parse(data)
+func (n *Number) UnmarshalText(text []byte) error {
+	err := n.parse(text)
+	if err != nil {
+		return fmt.Errorf("Number.UnmarshalText: cannot unmarshal %q", text)
+	}
+	return nil
 }
 
 // MarshalJSON implements [json.Marshaler].

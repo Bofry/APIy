@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding"
 	"encoding/gob"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -754,6 +755,25 @@ var (
 		{[]byte("Infinityjunk"), errors.ErrUnsupported},
 		{[]byte("NaNtail"), errors.ErrUnsupported},
 	}
+
+	t_DecimalMarshalJSONTests = []struct {
+		source runtime.Decimal
+		want   []byte
+	}{
+		{runtime.InitNaNDecimal(), []byte("null")},
+		{runtime.InitInfDecimal(false), []byte("\"+Inf\"")},
+		{runtime.InitInfDecimal(true), []byte("\"-Inf\"")},
+		{runtime.InitDecimal(big.NewRat(0, 1)), []byte("0")},
+		{runtime.InitDecimalFromFloat64(float64(170141183460469231731687303715884105727)), []byte("170141183460469231731687303715884105728")},
+		{runtime.InitDecimal(big.NewRat(724, 10)), []byte("72.4")},
+	}
+
+	t_DecimalUnmarshalJSONTests = append(t_DecimalUnmarshalTextTests, []struct {
+		data []byte
+		want any
+	}{
+		{[]byte("null"), runtime.InitNaNDecimal()},
+	}...)
 )
 
 func TestDecimal_Attributes(t *testing.T) {
@@ -1522,6 +1542,60 @@ func TestDecimal_UnmarshalText(t *testing.T) {
 				}
 			}
 
+		})
+	}
+}
+
+func TestDecimal_MarshalJSON(t *testing.T) {
+	for i, tc := range t_DecimalMarshalJSONTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%v", i, tc.source), func(t *testing.T) {
+			var (
+				source = tc.source
+				want   = tc.want
+			)
+			marshaler := json.Marshaler(source)
+
+			if want != nil {
+				got, err := marshaler.MarshalJSON()
+				if err != nil {
+					t.Errorf("expected: %v, got: %v", nil, err)
+				} else {
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestDecimal_UnmarshalJSON(t *testing.T) {
+	for i, tc := range t_DecimalUnmarshalJSONTests {
+		t.Run(fmt.Sprintf("testcase#%2d:%s", i, string(tc.data)), func(t *testing.T) {
+			var (
+				got  runtime.Decimal
+				want = tc.want
+			)
+			unmarshaler := json.Unmarshaler(&got)
+
+			if want != nil {
+				err := unmarshaler.UnmarshalJSON(tc.data)
+				if err != nil {
+					// the expected value must be type error
+					if _, ok := want.(error); !ok {
+						t.Errorf("expected: %v, got: %v", want, err)
+					}
+
+				} else {
+					_want, ok := want.(runtime.Decimal)
+					if !ok {
+						t.Fatalf("fatal: must be type %T(%[1]v), but not %[2]T(%[2]v)", got, want)
+					}
+					if !got.Equal(_want) {
+						t.Errorf("expected: %v, got: %v", want, got)
+					}
+				}
+			}
 		})
 	}
 }
